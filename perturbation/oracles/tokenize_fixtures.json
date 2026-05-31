@@ -1,0 +1,91 @@
+{
+  "source": "scm/attic/mst-parse/mst-parser.scm tokenize-text",
+  "judgment": "human",
+  "judge_notes": "Each expected output was derived by tracing the Scheme algorithm by hand. Rationale documents which branch of the algorithm the case exercises. A reviewer should be able to reproduce each expected output by reading the Scheme.",
+  "fixtures": [
+    {
+      "id": "single_word",
+      "input": "hello",
+      "expected": ["###LEFT-WALL###", "hello"],
+      "rationale": "Baseline. Tests left-wall prepending and the no-op path through pad-dash, split, and strip-affix when no punctuation is present."
+    },
+    {
+      "id": "two_words",
+      "input": "hello world",
+      "expected": ["###LEFT-WALL###", "hello", "world"],
+      "rationale": "Whitespace splitting on a single space. Tests the split step in isolation."
+    },
+    {
+      "id": "trailing_period",
+      "input": "hello.",
+      "expected": ["###LEFT-WALL###", "hello", "."],
+      "rationale": "Single suffix character split off the end of a word. Exercises strip-sufli walking the suffix list until it finds a match."
+    },
+    {
+      "id": "leading_dollar",
+      "input": "$100",
+      "expected": ["###LEFT-WALL###", "$", "100"],
+      "rationale": "Single prefix character split off the start of a word. Exercises strip-prefli with a currency-symbol prefix."
+    },
+    {
+      "id": "triple_exclamation",
+      "input": "hello!!!",
+      "expected": ["###LEFT-WALL###", "hello", "!", "!", "!"],
+      "rationale": "Multiple suffix characters stripped recursively. The exclamation mark is in the suffix list but is NOT in the dot/dash remerge set, so the three tokens stay separate."
+    },
+    {
+      "id": "triple_open_paren",
+      "input": "(((hello",
+      "expected": ["###LEFT-WALL###", "(", "(", "(", "hello"],
+      "rationale": "Multiple prefix characters stripped recursively. Open-paren is in both infix (so pad-dash inserts spaces) and prefix; both paths converge to the same result."
+    },
+    {
+      "id": "ellipsis_via_dots",
+      "input": "hello...",
+      "expected": ["###LEFT-WALL###", "hello", "..."],
+      "rationale": "Period is in suffix but not in infix. Three trailing periods get split into three tokens by strip-affix, then the dot pass of remerge collapses the run back into one '...' token."
+    },
+    {
+      "id": "double_dash_infix",
+      "input": "a--b",
+      "expected": ["###LEFT-WALL###", "a", "--", "b"],
+      "rationale": "Dash is in infix, suffix, and prefix. pad-dash inserts spaces before each dash. Split produces ['a','-','-b']. strip-affix splits the '-b' into ['-','b'] (dash is prefix). The two resulting consecutive dashes are then collapsed by the dash pass of remerge."
+    },
+    {
+      "id": "empty_string",
+      "input": "",
+      "expected": ["###LEFT-WALL###"],
+      "rationale": "Edge case. strip-affix('') returns the empty list, so the only token is the left wall."
+    },
+    {
+      "id": "parens_around_word",
+      "input": "(hello)",
+      "expected": ["###LEFT-WALL###", "(", "hello", ")"],
+      "rationale": "Mixed prefix and suffix wrapping. Both parens are infix, so pad-dash inserts spaces around them. Split yields ['','(hello',')']. The empty contributes nothing, '(hello' strips prefix '(', and ')' strips as suffix."
+    },
+    {
+      "id": "dots_then_dashes",
+      "input": "well...---",
+      "expected": ["###LEFT-WALL###", "well", "...", "---"],
+      "rationale": "Verifies both passes of remerge in sequence. Dots are NOT in infix so they ride through with the word until strip-affix splits them. Dashes are in infix and get padded out. The dot pass merges '...' and the dash pass merges '---'."
+    },
+    {
+      "id": "ellipsis_unicode",
+      "input": "wait…",
+      "expected": ["###LEFT-WALL###", "wait", "…"],
+      "rationale": "The unicode ellipsis character '…' is in infix AND suffix. pad-dash splits it off via padding, then strip-affix is a no-op on the already-separated token."
+    },
+    {
+      "id": "single_dash_in_pad",
+      "input": "a-b",
+      "expected": ["###LEFT-WALL###", "a", "-", "b"],
+      "rationale": "Catches off-by-one mutations in pad-a-dash's recursion step. After inserting a space before the dash at index 1, the recursion advances by +2 to skip past both the inserted space and the dash. If the advance were +1, the recursion would re-find the same dash and loop or duplicate."
+    },
+    {
+      "id": "leading_trailing_whitespace",
+      "input": "  hello  ",
+      "expected": ["###LEFT-WALL###", "hello"],
+      "rationale": "Leading and trailing whitespace produces empty strings from split, which strip-affix maps to empty lists. The empties contribute nothing to the final token list."
+    }
+  ]
+}
